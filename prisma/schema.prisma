@@ -1,0 +1,65 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Team {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  players   Player[]
+  tournaments TournamentTeam[]
+  homeMatches Match[] @relation(name: "HomeMatches")
+  awayMatches Match[] @relation(name: "AwayMatches")
+}
+
+model Player {
+  id        Int      @id @default(autoincrement())
+  name      String
+  teamId    Int
+  team      Team     @relation(fields: [teamId], references: [id])
+  goals     Int      @default(0)
+}
+
+model Tournament {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  startDate DateTime
+  endDate   DateTime
+  teams     TournamentTeam[]
+  matches   Match[]
+}
+
+model TournamentTeam {
+  id           Int        @id @default(autoincrement())
+  tournamentId Int
+  teamId       Int
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  team         Team       @relation(fields: [teamId], references: [id])
+
+  @@unique([tournamentId, teamId])
+}
+
+model Match {
+  id           Int      @id @default(autoincrement())
+  tournamentId Int
+  homeTeamId   Int
+  awayTeamId   Int
+  homeTeamScore Int
+  awayTeamScore Int
+  matchDate    DateTime
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  homeTeam     Team       @relation(name: "HomeMatches", fields: [homeTeamId], references: [id])
+  awayTeam     Team       @relation(name: "AwayMatches", fields: [awayTeamId], references: [id])
+}
+
